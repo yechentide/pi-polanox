@@ -9,8 +9,8 @@ import { ComposerSourceCache } from "./ui/composer/composer-source-cache.ts";
 import { createComposerInstaller } from "./ui/composer/install-composer.ts";
 import { installImagePlaceholders } from "./ui/composer/image-placeholders.ts";
 import { setIndicatorActive } from "./ui/composer/indicator.ts";
-import { PolanoxFooter } from "./ui/footer/footer.ts";
-import { PolanoxHeader } from "./ui/header/header.ts";
+import { PolanoxFooter } from "./ui/footer/polanox-footer.ts";
+import { PolanoxHeader } from "./ui/header/polanox-header.ts";
 import { estimateContextComposition, invalidateContextComposition } from "./ui/composer/context-usage.ts";
 
 /** Polanox UI extension. */
