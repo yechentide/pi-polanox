@@ -29,7 +29,7 @@ export class DiffHighlighter {
     timer: ReturnType<typeof setTimeout>; callbacks: Set<() => void>; done: Promise<void>; finish(): void;
   };
 
-  repaint(invalidate: () => void): Promise<void> {
+  scheduleRepaint(invalidate: () => void): Promise<void> {
     if (this.disposed) return Promise.resolve();
     if (!this.redraw) {
       const callbacks = new Set<() => void>();

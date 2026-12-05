@@ -1,8 +1,8 @@
 import { diffChars, parsePatch } from "diff";
 import { truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
 import type { ThemedToken } from "shiki";
-import { ansiColor, DIFF_MAX_BYTES, DIFF_MAX_ROWS, diffText, type DiffConfig } from "./diff-config.ts";
-import type { DiffHighlighter } from "./diff-highlight.ts";
+import { ansiColor, DIFF_MAX_BYTES, DIFF_MAX_ROWS, sanitizeDiffText, type DiffConfig } from "./diff-config.ts";
+import type { DiffHighlighter } from "./diff-highlighter.ts";
 
 export type DiffRow = {
   kind: "context" | "add" | "remove" | "meta";
@@ -25,12 +25,12 @@ export function patchRows(patch: string): DiffRow[] {
         let newLine = hunk.newStart;
         for (const line of hunk.lines) {
           if (rows.length >= DIFF_MAX_ROWS) return [...rows, { kind: "meta", text: "Remaining diff omitted: 2000-line preview limit." }];
-          const text = diffText(line.slice(1));
+          const text = sanitizeDiffText(line.slice(1));
           if (line.startsWith("+")) rows.push({ kind: "add", text, newLine: newLine++ });
           else if (line.startsWith("-")) rows.push({ kind: "remove", text, oldLine: oldLine++ });
           else if (line.startsWith(" ")) rows.push({ kind: "context", text, oldLine: oldLine++, newLine: newLine++ });
           else if (line.startsWith("\\") && rows.at(-1)?.kind !== "meta") rows.at(-1)!.noNewline = true;
-          else rows.push({ kind: "meta", text: diffText(line) });
+          else rows.push({ kind: "meta", text: sanitizeDiffText(line) });
         }
       }
     }
@@ -138,7 +138,7 @@ export class DiffView implements Component {
     }
     if (hasTokens) {
       this.invalidate();
-      await this.highlighter.repaint(this.requestRender);
+      await this.highlighter.scheduleRepaint(this.requestRender);
     }
   }
 

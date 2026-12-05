@@ -47,7 +47,7 @@ export function diffAppearance(themeName?: string): Pick<DiffConfig, "theme" | "
   return { theme: polanoxShikiTheme(themeName) as BundledTheme, colors: diffColors(theme) };
 }
 
-export function readDiffConfig(): DiffConfig {
+export function createDefaultDiffConfig(): DiffConfig {
   return { splitMinWidth: 100, ...diffAppearance() };
 }
 
@@ -57,7 +57,7 @@ export function ansiColor(hex: string, background = false): string {
 }
 
 /** Never allow source text or paths to issue terminal control sequences. */
-export function diffText(text: string): string {
+export function sanitizeDiffText(text: string): string {
   return text.replace(/\t/g, "    ").replace(/[\x00-\x1f\x7f-\x9f]/g,
     (char) => `\\x${char.charCodeAt(0).toString(16).padStart(2, "0")}`);
 }

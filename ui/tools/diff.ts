@@ -6,14 +6,14 @@ import {
   type ExtensionAPI, type ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
-import { DIFF_MAX_BYTES, diffAppearance, diffText, readDiffConfig, type DiffConfig } from "./diff-config.ts";
-import { DiffHighlighter } from "./diff-highlight.ts";
-import { DiffView } from "./diff-renderer.ts";
+import { DIFF_MAX_BYTES, diffAppearance, sanitizeDiffText, createDefaultDiffConfig, type DiffConfig } from "./diff-config.ts";
+import { DiffHighlighter } from "./diff-highlighter.ts";
+import { DiffView } from "./diff-view.ts";
 
 import { readWriteDiffPreview, type WriteDiffDetails } from "./diff-details.ts";
 
 /** Read only a bounded regular-file snapshot. Preview failure must never prevent a write. */
-async function beforeWrite(path: string): Promise<string | undefined> {
+async function readPreviousTextForDiff(path: string): Promise<string | undefined> {
   try {
     const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
     try {
@@ -39,7 +39,7 @@ async function beforeWrite(path: string): Promise<string | undefined> {
   }
 }
 
-export function writeDiff(before: string | undefined, after: string): WriteDiffDetails {
+export function createWriteDiffPreview(before: string | undefined, after: string): WriteDiffDetails {
   if (before === undefined) return { polanoxDiff: { note: "Diff preview unavailable: previous content was unreadable, binary, or larger than 256 KiB." } };
   if (Buffer.byteLength(after) > DIFF_MAX_BYTES || Buffer.byteLength(before) > DIFF_MAX_BYTES || after.includes("\0")) {
     return { polanoxDiff: { note: "Diff preview omitted: binary content or file exceeds 256 KiB." } };
@@ -63,7 +63,7 @@ export function createDiffTools(config: DiffConfig, highlighter: DiffHighlighter
     ...originalEdit,
     renderShell: "default",
     renderCall(args, theme) {
-      return new Text(theme.fg("toolTitle", theme.bold("edit ")) + theme.fg("accent", diffText(args?.path ?? "")), 0, 0);
+      return new Text(theme.fg("toolTitle", theme.bold("edit ")) + theme.fg("accent", sanitizeDiffText(args?.path ?? "")), 0, 0);
     },
     renderResult(result, options, theme, context) {
       if (options.isPartial) return new Text(theme.fg("muted", "Editing…"), 0, 0);
@@ -76,7 +76,7 @@ export function createDiffTools(config: DiffConfig, highlighter: DiffHighlighter
       }
       const text = result.content.filter((item) => item.type === "text").map((item) => item.text).join("\n");
       const fallback = !context.isError && result.details?.diff ? result.details.diff : text;
-      return new Text(theme.fg(context.isError ? "error" : "toolOutput", fallback.split("\n").map(diffText).join("\n")), 0, 0);
+      return new Text(theme.fg(context.isError ? "error" : "toolOutput", fallback.split("\n").map(sanitizeDiffText).join("\n")), 0, 0);
     },
   };
   const write: ToolDefinition<typeof originalWrite.parameters, WriteDiffDetails | undefined> = {
@@ -89,16 +89,16 @@ export function createDiffTools(config: DiffConfig, highlighter: DiffHighlighter
       const tool = createWriteToolDefinition(ctx.cwd, { operations: {
         mkdir: async (dir) => { await mkdir(dir, { recursive: true }); },
         writeFile: async (path, content) => {
-          before = await beforeWrite(path);
+          before = await readPreviousTextForDiff(path);
           if (signal?.aborted) throw new Error("Operation aborted");
           await writeFile(path, content, "utf8");
         },
       } });
       const result = await tool.execute(id, args, signal, onUpdate, ctx);
-      return { ...result, details: writeDiff(before, args.content) };
+      return { ...result, details: createWriteDiffPreview(before, args.content) };
     },
     renderCall(args, theme) {
-      return new Text(theme.fg("toolTitle", theme.bold("write ")) + theme.fg("accent", diffText(args?.path ?? "")), 0, 0);
+      return new Text(theme.fg("toolTitle", theme.bold("write ")) + theme.fg("accent", sanitizeDiffText(args?.path ?? "")), 0, 0);
     },
     renderResult(result, options, theme, context) {
       if (options.isPartial) return new Text(theme.fg("muted", "Writing…"), 0, 0);
@@ -111,14 +111,14 @@ export function createDiffTools(config: DiffConfig, highlighter: DiffHighlighter
       }
       let text = result.content.filter((item) => item.type === "text").map((item) => item.text).join("\n");
       if (!context.isError && preview?.note) text += `\n${preview.note}`;
-      return new Text(theme.fg(context.isError ? "error" : "toolOutput", text.split("\n").map(diffText).join("\n")), 0, 0);
+      return new Text(theme.fg(context.isError ? "error" : "toolOutput", text.split("\n").map(sanitizeDiffText).join("\n")), 0, 0);
     },
   };
   return { edit, write };
 }
 
 export function installDiff(pi: ExtensionAPI): void {
-  const config = readDiffConfig();
+  const config = createDefaultDiffConfig();
   const highlighter = new DiffHighlighter();
   const tools = createDiffTools(config, highlighter);
   pi.registerTool(tools.edit);
