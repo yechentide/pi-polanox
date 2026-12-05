@@ -1,0 +1,15 @@
+node_modules/
+research/
+.worktrees/
+
+*.tgz
+.DS_Store
+.pi/
+.artifacts/
+.release/body.md
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+AGENTS.md
