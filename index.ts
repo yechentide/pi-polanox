@@ -5,7 +5,7 @@ import { installDiff } from "./ui/tools/diff.ts";
 import { installToolStyle } from "./ui/tools/tool-style.ts";
 import { ChatSurface, findChatContainer, layoutRootOf } from "./ui/tools/chat-surface.ts";
 import { ToolGroups } from "./ui/tools/tool-groups.ts";
-import { ComposerSourceCache } from "./ui/composer/composer-source.ts";
+import { ComposerSourceCache } from "./ui/composer/composer-source-cache.ts";
 import { createComposerInstaller } from "./ui/composer/install-composer.ts";
 import { installImagePlaceholders } from "./ui/composer/image-placeholders.ts";
 import { setIndicatorActive } from "./ui/composer/indicator.ts";
@@ -117,12 +117,12 @@ export default function (pi: ExtensionAPI) {
   pi.on("session_compact", (_event, ctx) => {
     currentContext = ctx;
     invalidateContextComposition(ctx);
-    composerSource.resetUsage();
+    composerSource.invalidateContextUsageCache();
     setCompacting(false);
   });
   pi.on("session_compact_failed", (_event, ctx) => {
     currentContext = ctx;
-    composerSource.resetUsage();
+    composerSource.invalidateContextUsageCache();
     setCompacting(false);
   });
 

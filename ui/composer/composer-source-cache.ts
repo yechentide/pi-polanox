@@ -1,7 +1,8 @@
 import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ComposerSource } from "./composer-editor.ts";
-import { ContextUsageCache, estimateContextComposition } from "./context-usage.ts";
+import { ContextUsageCache } from "./context-usage-cache.ts";
+import { estimateContextComposition } from "./context-usage.ts";
 import { enabledMcpCount } from "./mcp-count.ts";
 import { sessionCost } from "./session-cost.ts";
 
@@ -20,7 +21,7 @@ export class ComposerSourceCache {
 
   constructor(private readonly pi: ExtensionAPI) {}
 
-  resetUsage(): void {
+  invalidateContextUsageCache(): void {
     this.contextUsage.reset();
   }
 
